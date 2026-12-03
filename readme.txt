@@ -103,6 +103,10 @@ Yes, it will work for individual product.
 
 Yes, it can set sample price for every single product.
 
+= Can I show the sample button outside the product page? =
+
+Yes. Add the shortcode `[wfps_sample_button product_id="123"]` to any page, post or widget to show the sample button for that product, for example on a landing page or in place of a hidden Add to Cart button. Inside a product page layout the `product_id` can be left out. To offer a sample of one variation of a variable product, use the variation ID.
+
 == Installation ==
 
 This section describes how to install the plugin and get it working.
