@@ -813,26 +813,66 @@ remove_filter( 'woocommerce_get_item_data', array( $price_calculator, 'display_p
 	}
 
 	/**
-     * Woo Reviews Shortcode
-     *
-     * @param none
-     * @return void
-     **/
-    public function wfps_order_sample( $atts )
-    {
+	 * Register the [wfps_sample_button] shortcode
+	 *
+	 * @since  2.5.6
+	 * @return void
+	 */
+	public function wfps_register_shortcode() {
+		add_shortcode( 'wfps_sample_button', [ $this, 'wfps_order_sample' ] );
+	}
 
-        // $atts = shortcode_atts( array(
-        //     'product_id'    => '',
-		// ), $atts );
+	/**
+	 * Sample button shortcode
+	 *
+	 * Usage: [wfps_sample_button product_id="123"]. Without product_id the
+	 * current product is used, so the shortcode also works inside a product
+	 * page layout. A variation ID can be passed to order a sample of that
+	 * variation; a variable parent product renders nothing because no
+	 * variation can be selected outside the product form.
+	 *
+	 * @since  2.5.6
+	 * @param  array|string $atts Shortcode attributes.
+	 * @return string
+	 */
+	public function wfps_order_sample( $atts ) {
 
-		// $product_id = $atts['product_id'];
-		// $echo ='';
-		// $echo .= '<a href="" class="woo-free-sample-button">';
-		// 	$echo .= \Woo_Free_Product_Sample_Helper::wfps_button_text();
-		// $echo .= '</a>';
+		$atts = shortcode_atts( array(
+			'product_id' => '',
+		), $atts, 'wfps_sample_button' );
 
-		// return $echo;
-    }
+		global $product;
+
+		$product_id = absint( $atts['product_id'] );
+		if ( ! $product_id && $product instanceof \WC_Product ) {
+			$product_id = $product->get_id();
+		}
+
+		$sample_product = $product_id ? wc_get_product( $product_id ) : false;
+		if ( ! $sample_product instanceof \WC_Product || ! $sample_product->is_type( array( 'simple', 'variation' ) ) ) {
+			return '';
+		}
+
+		if ( 'publish' !== get_post_status( $sample_product->get_parent_id() ? $sample_product->get_parent_id() : $sample_product->get_id() ) ) {
+			return '';
+		}
+
+		if ( ! $sample_product->is_in_stock() || ! \Woo_Free_Product_Sample_Helper::wfps_check_sample_is_in_cart( $sample_product->get_id() ) ) {
+			return '';
+		}
+
+		// The label helper reads the global product, so point it at the sampled product while building the button.
+		$original_product = $product;
+		$product          = $sample_product;
+		$label            = \Woo_Free_Product_Sample_Helper::wfps_button_text();
+		$product          = $original_product;
+
+		$button  = '<form class="woo-free-sample-shortcode" method="post" action="">';
+		$button .= '<button type="submit" name="simple-add-to-cart" value="' . esc_attr( $sample_product->get_id() ) . '" class="woo-free-sample-button">' . esc_html( $label ) . '</button>';
+		$button .= '</form>';
+
+		return apply_filters( 'woo_free_product_sample_shortcode_button', $button, $sample_product, $atts );
+	}
 
 	/**
 	 * Modify hidden post meta keys to include "Free sample for".
